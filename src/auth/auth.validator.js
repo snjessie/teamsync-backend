@@ -1,6 +1,7 @@
 const validator = require("validator");
 const BadRequestError = require("../errors/BadRequestError");
 
+//Registration validation middleware
 const validateRegisterRequest = (req, res, next) => {
   const organizationId = req.body.organizationId?.trim();
   const name = req.body.name?.trim();
@@ -45,6 +46,35 @@ const validateRegisterRequest = (req, res, next) => {
   next();
 };
 
+// Login validation middleware
+const validateLoginRequest = (req, res, next) => {
+  const email = req.body.email?.trim();
+  const password = req.body.password;
+
+  // Required fields
+  if (!email) {
+    throw new BadRequestError("Email is required");
+  }
+
+  if (!password) {
+    throw new BadRequestError("Password is required");
+  }
+
+  // Format validation
+  if (!validator.isEmail(email)) {
+    throw new BadRequestError("Invalid email address");
+  }
+
+  // Normalize request body
+  req.body = {
+    email,
+    password,
+  };
+
+  next();
+};
+
 module.exports = {
   validateRegisterRequest,
+  validateLoginRequest,
 };

@@ -1,4 +1,3 @@
-// const jwt = require("jsonwebtoken");
 const authService = require("./auth.service");
 
 const handleRegisterRequest = async (req, res, next) => {
@@ -19,6 +18,37 @@ const handleRegisterRequest = async (req, res, next) => {
   }
 };
 
+const handleLoginRequest = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+    const result = await authService.login({
+      email,
+      password,
+    });
+    res.status(200).json({
+      message: "Login successful",
+      token: result.token,
+      user: {
+        id: result.user.id,
+        email: result.user.email,
+        role: result.user.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Testing purpose
+const getCurrentUser = async (req, res, next) => {
+  res.status(200).json({
+    message: "Current user fetched successfully",
+    user: req.user,
+  });
+};
+
 module.exports = {
   handleRegisterRequest,
+  handleLoginRequest,
+  getCurrentUser,
 };
