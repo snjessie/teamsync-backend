@@ -19,6 +19,62 @@ const createProject = async (req, res, next) => {
   }
 };
 
+const getAllProjects = async (req, res, next) => {
+  try {
+    const { organizationId } = req.user;
+
+    const project = await projectService.getAllProjects(organizationId);
+
+    res.status(200).json({
+      project,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getProjectById = async (req, res, next) => {
+  try {
+    const { organizationId } = req.user;
+
+    const { id: projectId } = req.params;
+
+    const project = await projectService.getProjectById(
+      organizationId,
+      projectId,
+    );
+
+    res.status(200).json({
+      project,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateProject = async (req, res, next) => {
+  try {
+    const { organizationId } = req.user;
+
+    const { id: projectId } = req.params;
+
+    const project = await projectService.updateProject({
+      organizationId,
+      projectId,
+      ...req.body,
+    });
+    res.status(200).json({
+      message: "Project updated successfully",
+      project,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createProject,
+  getAllProjects,
+  getProjectById,
+  updateProject,
 };
