@@ -44,9 +44,21 @@ const getAllProjects = async (organizationId) => {
 
 const getProjectById = async (organizationId, projectId) => {
   const query = `
-    SELECT *
+    SELECT
+      id,
+      organization_id,
+      manager_id,
+      name,
+      description,
+      status,
+      start_date::text AS start_date,
+      due_date::text AS due_date,
+      created_at,
+      updated_at
     FROM projects
-    WHERE organization_id = $1 AND id = $2`;
+    WHERE organization_id = $1
+    AND id = $2 
+    `;
 
   const values = [organizationId, projectId];
   const result = await pool.query(query, values);

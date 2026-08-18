@@ -69,7 +69,7 @@ const validateProjectUpdateRequest = (req, res, next) => {
   }
 
   if (name !== undefined) {
-    const updatedName = name?.trim();
+    const updatedName = name.trim();
 
     if (!updatedName) {
       throw new BadRequestError("Project name cannot be empty");
@@ -78,7 +78,7 @@ const validateProjectUpdateRequest = (req, res, next) => {
   }
 
   if (description !== undefined) {
-    const updatedDescription = description?.trim();
+    const updatedDescription = description.trim();
     req.body.description = updatedDescription;
   }
 
@@ -100,7 +100,7 @@ const validateProjectUpdateRequest = (req, res, next) => {
     );
   }
 
-  const allowedStatus = ["PLANNING", "ACTIVE", "COMPLETED", "ARCHIVED"];
+  const allowedStatus = ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"];
 
   if (status !== undefined && !allowedStatus.includes(status)) {
     throw new BadRequestError("Invalid project status");
