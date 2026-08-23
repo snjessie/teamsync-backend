@@ -22,11 +22,25 @@ const createProject = async (req, res, next) => {
 const getAllProjects = async (req, res, next) => {
   try {
     const { organizationId } = req.user;
+    const { status, search } = req.query;
+    const { page, limit } = req.pagination;
+    const { sortBy, sortOrder } = req.sorting;
 
-    const project = await projectService.getAllProjects(organizationId);
+    console.log("CONTROLLER:", page, limit);
+
+    const result = await projectService.getAllProjects({
+      organizationId,
+      status,
+      page,
+      limit,
+      search,
+      sortBy,
+      sortOrder,
+    });
 
     res.status(200).json({
-      project,
+      projects: result.projects,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);

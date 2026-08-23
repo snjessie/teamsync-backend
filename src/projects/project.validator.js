@@ -31,7 +31,7 @@ const validateProjectCreationRequest = (req, res, next) => {
     throw new BadRequestError("Invalid project due date");
   }
 
-  if (new Date(startDate) < new Date(dueDate)) {
+  if (new Date(startDate) > new Date(dueDate)) {
     throw new BadRequestError(
       "Project due date cannot be earlier than start date",
     );
@@ -93,7 +93,7 @@ const validateProjectUpdateRequest = (req, res, next) => {
   if (
     startDate !== undefined &&
     dueDate !== undefined &&
-    new Date(startDate) < new Date(dueDate)
+    new Date(startDate) > new Date(dueDate)
   ) {
     throw new BadRequestError(
       "Project due date cannot be earlier than start date",
@@ -109,8 +109,75 @@ const validateProjectUpdateRequest = (req, res, next) => {
   next();
 };
 
+const validateProjectQuery = (req, res, next) => {
+  const { status, search, limit, page, sortBy, sortOrder } = req.query;
+
+  const allowedProjectStatus = ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"];
+
+  if (status !== undefined && !allowedProjectStatus.includes(status)) {
+    throw new BadRequestError("Invalid project status filter");
+  }
+
+  if (search !== undefined) {
+    const trimmedSearch = search.trim();
+
+    if (!trimmedSearch) {
+      throw new BadRequestError("Search cannot be empty");
+    }
+
+    req.query.search = trimmedSearch;
+  }
+  // Sorting
+  const allowedSortFields = [
+    "created_at",
+    "updated_at",
+    "name",
+    "start_date",
+    "due_date",
+  ];
+  const allowedSortOrders = ["asc", "desc"];
+
+  if (sortBy !== undefined && !allowedSortFields.includes(sortBy)) {
+    throw new BadRequestError("Invalid project sort field");
+  }
+
+  if (sortOrder !== undefined && !allowedSortOrders.includes(sortOrder)) {
+    throw new BadRequestError("Sort order must be asc or desc");
+  }
+
+  // Normalize
+  req.sorting = {
+    sortBy: sortBy || "created_at",
+    sortOrder: sortOrder || "desc",
+  };
+
+  // Page
+  const parsedPage = page !== undefined ? Number(page) : 1;
+
+  if (!Number.isInteger(parsedPage) || parsedPage < 1) {
+    throw new BadRequestError("Page must be a positive integer");
+  }
+
+  // Limit
+  const parsedLimit = limit !== undefined ? Number(limit) : 10;
+
+  if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
+    throw new BadRequestError("Limit must be between 1 and 100");
+  }
+
+  // Normalize query
+  req.pagination = {
+    page: parsedPage,
+    limit: parsedLimit,
+  };
+
+  next();
+
+  console.log("PROJECT PAGINATION:", req.pagination);
+};
 module.exports = {
   validateProjectCreationRequest,
   validateProjectId,
   validateProjectUpdateRequest,
+  validateProjectQuery,
 };

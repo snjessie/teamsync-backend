@@ -30,14 +30,27 @@ const getAllTasks = async (req, res, next) => {
   try {
     const { id: projectId } = req.params;
     const { organizationId } = req.user;
+    const { status, priority, assigneeId, unassigned, search } = req.query;
+    const { page, limit } = req.pagination;
+    const { sortBy, sortOrder } = req.sorting;
 
-    const tasks = await taskService.getAllTasks({
+    const result = await taskService.getAllTasks({
       organizationId,
       projectId,
+      page,
+      limit,
+      status,
+      priority,
+      assigneeId,
+      unassigned,
+      search,
+      sortBy,
+      sortOrder,
     });
 
     res.status(200).json({
-      tasks,
+      tasks: result.tasks,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);

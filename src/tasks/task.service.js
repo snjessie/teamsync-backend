@@ -26,7 +26,7 @@ const createTask = async ({
   }
 
   // Check task due date
-  if (duedate !== undefined) {
+  if (dueDate !== undefined) {
     const today = new Date().toISOString().split("T")[0];
 
     if (dueDate < today) {
@@ -76,7 +76,19 @@ const createTask = async ({
   return task;
 };
 
-const getAllTasks = async ({ organizationId, projectId }) => {
+const getAllTasks = async ({
+  organizationId,
+  projectId,
+  page,
+  limit,
+  status,
+  priority,
+  assigneeId,
+  unassigned,
+  search,
+  sortBy,
+  sortOrder,
+}) => {
   const project = await projectRepository.getProjectById(
     organizationId,
     projectId,
@@ -86,9 +98,31 @@ const getAllTasks = async ({ organizationId, projectId }) => {
     throw new NotFoundError("Project not found");
   }
 
-  const tasks = await taskRepository.getAllTasks(projectId);
+  // Offset calculation
+  const offset = (page - 1) * limit;
 
-  return tasks;
+  const result = await taskRepository.getAllTasks({
+    projectId,
+    limit,
+    offset,
+    status,
+    priority,
+    assigneeId,
+    unassigned,
+    search,
+    sortBy,
+    sortOrder,
+  });
+
+  return {
+    tasks: result.tasks,
+    pagination: {
+      page,
+      limit,
+      total: result.total,
+      totalPages: Math.ceil(result.total / limit),
+    },
+  };
 };
 
 const updateTask = async ({

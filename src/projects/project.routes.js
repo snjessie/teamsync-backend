@@ -7,6 +7,7 @@ const {
   validateProjectCreationRequest,
   validateProjectId,
   validateProjectUpdateRequest,
+  validateProjectQuery,
 } = require("./project.validator");
 
 router.post(
@@ -17,7 +18,12 @@ router.post(
   projectController.createProject,
 );
 
-router.get("/", authenticateToken, projectController.getAllProjects);
+router.get(
+  "/",
+  authenticateToken,
+  validateProjectQuery,
+  projectController.getAllProjects,
+);
 
 router.get(
   "/:id",

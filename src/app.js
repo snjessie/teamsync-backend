@@ -15,7 +15,6 @@ app.use("/projects", projectRoutes);
 app.use("/projects", projectMemberRoutes);
 app.use("/", taskRoutes);
 app.use("/comments", commentRoutes);
-console.log("Hey");
 
 app.use(errorHandler);
 

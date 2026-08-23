@@ -9,6 +9,7 @@ const {
   validateTaskCreationRequest,
   validateTaskId,
   validateTaskUpdateRequest,
+  validateTaskQuery,
 } = require("./task.validator");
 
 router.post(
@@ -24,6 +25,7 @@ router.get(
   "/projects/:id/tasks",
   authenticateToken,
   validateProjectId,
+  validateTaskQuery,
   taskController.getAllTasks,
 );
 

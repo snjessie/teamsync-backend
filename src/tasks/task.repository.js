@@ -39,16 +39,84 @@ const createTask = async ({
   return result.rows[0];
 };
 
-const getAllTasks = async (projectId) => {
-  const query = `
-        SELECT * 
-        FROM tasks
-        WHERE project_id = $1
-        `;
+const getAllTasks = async ({
+  projectId,
+  limit,
+  offset,
+  status,
+  priority,
+  assigneeId,
+  unassigned,
+  search,
+  sortBy,
+  sortOrder,
+}) => {
+  const conditions = ["project_id = $1"];
   const values = [projectId];
-  const result = await pool.query(query, values);
 
-  return result.rows;
+  if (status !== undefined) {
+    conditions.push(`status = $${values.length + 1}`);
+    values.push(status);
+  }
+
+  if (priority !== undefined) {
+    conditions.push(`priority = $${values.length + 1}`);
+    values.push(priority);
+  }
+
+  if (assigneeId !== undefined) {
+    conditions.push(`assignee_id = $${values.length + 1}`);
+    values.push(assigneeId);
+  }
+
+  if (unassigned === "true") {
+    conditions.push("assignee_id IS NULL");
+  }
+
+  if (unassigned === "false") {
+    conditions.push("assignee_id IS NOT NULL");
+  }
+
+  if (search !== undefined) {
+    conditions.push(`
+      (
+        title ILIKE $${values.length + 1}
+        OR description ILIKE $${values.length + 1}
+      )
+    `);
+    values.push(`%${search}%`);
+  }
+
+  const whereClause = conditions.join(" AND ");
+
+  const tasksQuery = `
+      SELECT *
+      FROM tasks
+      WHERE ${whereClause}
+      ORDER BY ${sortBy} ${sortOrder}
+      LIMIT $${values.length + 1}
+      OFFSET $${values.length + 2}
+      `;
+
+  values.push(limit, offset);
+
+  const tasksResult = await pool.query(tasksQuery, values);
+
+  const countQuery = `
+    SELECT COUNT(*) AS total
+    FROM tasks
+    WHERE ${whereClause}
+    `;
+
+  const countResult = await pool.query(
+    countQuery,
+    values.slice(0, values.length - 2), // discarding last two of them (limit and offset)
+  );
+
+  return {
+    tasks: tasksResult.rows,
+    total: Number(countResult.rows[0].total),
+  };
 };
 
 const getTaskById = async (taskId) => {

@@ -28,18 +28,65 @@ const createProject = async (projectData) => {
   }
 };
 
-const getAllProjects = async (organizationId) => {
-  const query = `
+const getAllProjects = async ({
+  organizationId,
+  status,
+  offset,
+  limit,
+  search,
+  sortBy,
+  sortOrder,
+}) => {
+  console.log("offset, limit", { offset, limit });
+  const conditions = ["organization_id = $1"];
+  const values = [organizationId];
+
+  if (status !== undefined) {
+    conditions.push(`status = $${values.length + 1}`);
+    values.push(status);
+  }
+
+  if (search !== undefined) {
+    conditions.push(`
+        (
+          name ILIKE $${values.length + 1}
+          OR description ILIKE $${values.length + 1}
+        )
+      `);
+
+    values.push(`%${search}%`);
+  }
+
+  const whereClause = conditions.join(" AND ");
+
+  const projectQuery = `
     SELECT *
     FROM projects
-    WHERE organization_id = $1
-    ORDER BY created_at DESC
+    WHERE ${whereClause}
+    ORDER BY ${sortBy} ${sortOrder}
+    LIMIT $${values.length + 1}
+    OFFSET $${values.length + 2}
     `;
 
-  const values = [organizationId];
-  const result = await pool.query(query, values);
+  values.push(limit, offset);
 
-  return result.rows;
+  const projectResult = await pool.query(projectQuery, values);
+
+  const countQuery = `
+    SELECT COUNT(*) AS total
+    FROM projects
+    WHERE ${whereClause}
+    `;
+
+  const countResult = await pool.query(
+    countQuery,
+    values.slice(0, values.length - 2),
+  );
+
+  return {
+    projects: projectResult.rows,
+    total: Number(countResult.rows[0].total),
+  };
 };
 
 const getProjectById = async (organizationId, projectId) => {

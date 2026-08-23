@@ -111,8 +111,107 @@ const validateTaskUpdateRequest = (req, res, next) => {
   next();
 };
 
+const validateTaskQuery = (req, res, next) => {
+  const {
+    status,
+    priority,
+    assigneeId,
+    unassigned,
+    search,
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+  } = req.query;
+
+  const allowedStatus = ["TODO", "IN_PROGRESS", "DONE"];
+  const allowedPriority = ["LOW", "MEDIUM", "HIGH"];
+
+  if (status !== undefined && !allowedStatus.includes(status)) {
+    throw new BadRequestError("Invalid task status filter");
+  }
+
+  if (priority !== undefined && !allowedPriority.includes(priority)) {
+    throw new BadRequestError("Invalid task priority filter");
+  }
+
+  if (assigneeId !== undefined && !validator.isUUID(assigneeId)) {
+    throw new BadRequestError("Invalid assignee ID filter");
+  }
+
+  if (
+    unassigned !== undefined &&
+    unassigned !== "true" &&
+    unassigned !== "false"
+  ) {
+    throw new BadRequestError("Unassigned must be true or false");
+  }
+
+  if (assigneeId !== undefined && unassigned === "true") {
+    throw new BadRequestError("Cannot use assigneeId and unassigned together");
+  }
+
+  // Page
+  const parsedPage = page !== undefined ? Number(page) : 1;
+
+  if (!Number.isInteger(parsedPage) || parsedPage < 1) {
+    throw new BadRequestError("Page must be a positive integer");
+  }
+
+  // Limit
+  const parsedLimit = limit !== undefined ? Number(limit) : 10;
+
+  if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
+    throw new BadRequestError("Limit must be between 1 and 100");
+  }
+
+  // Normalize query
+  req.pagination = {
+    page: parsedPage,
+    limit: parsedLimit,
+  };
+
+  if (search !== undefined) {
+    const trimmedSearch = search.trim();
+
+    if (!trimmedSearch) {
+      throw new BadRequestError("Search cannot be empty");
+    }
+
+    req.query.search = trimmedSearch;
+  }
+
+  // Sorting
+  const allowedSortFields = [
+    "created_at",
+    "updated_at",
+    "due_date",
+    "title",
+    "priority",
+  ];
+
+  const allowedSortOrders = ["asc", "desc"];
+
+  if (sortBy !== undefined && !allowedSortFields.includes(sortBy)) {
+    throw new BadRequestError("Invalid task sort field");
+  }
+
+  if (sortOrder !== undefined && !allowedSortOrders.includes(sortOrder)) {
+    throw new BadRequestError("Sort order must be asc or desc");
+  }
+
+  // Normalize
+  req.sorting = {
+    sortBy: sortBy || "created_at",
+    sortOrder: sortOrder || "desc",
+  };
+
+  next();
+};
+
 module.exports = {
   validateTaskCreationRequest,
   validateTaskId,
   validateTaskUpdateRequest,
+  validateTaskQuery,
 };

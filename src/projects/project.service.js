@@ -1,14 +1,43 @@
 const projectRepository = require("./project.repository");
 const NotFoundError = require("../errors/NotFoundError");
 
-const createProjects = async (projectData) => {
-  const project = await projectRepository.createProjects(projectData);
+const createProject = async (projectData) => {
+  const project = await projectRepository.createProject(projectData);
   return project;
 };
 
-const getAllProjects = async (organizationId) => {
-  const project = await projectRepository.getAllProjects(organizationId);
-  return project;
+const getAllProjects = async ({
+  organizationId,
+  status,
+  page,
+  limit,
+  search,
+  sortBy,
+  sortOrder,
+}) => {
+  console.log("service:", page, limit);
+  // Offset calculation
+  const offset = (page - 1) * limit;
+
+  const result = await projectRepository.getAllProjects({
+    organizationId,
+    status,
+    page,
+    limit,
+    offset,
+    search,
+    sortBy,
+    sortOrder,
+  });
+  return {
+    projects: result.projects,
+    pagination: {
+      page,
+      limit,
+      total: result.total,
+      totalPages: Math.ceil(result.total / limit),
+    },
+  };
 };
 
 const getProjectById = async (organizationId, projectId) => {
@@ -37,7 +66,7 @@ const updateProject = async (projectData) => {
 };
 
 module.exports = {
-  createProjects,
+  createProject,
   getAllProjects,
   getProjectById,
   updateProject,
