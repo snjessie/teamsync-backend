@@ -68,7 +68,13 @@ const removeMember = async ({ organizationId, projectId, userId }) => {
   return userRemoved;
 };
 
-const getProjectMembers = async ({ organizationId, projectId }) => {
+const getProjectMembers = async ({
+  organizationId,
+  projectId,
+  search,
+  page,
+  limit,
+}) => {
   const project = await projectRepository.getProjectById(
     organizationId,
     projectId,
@@ -78,12 +84,26 @@ const getProjectMembers = async ({ organizationId, projectId }) => {
     throw new NotFoundError("Project not found!");
   }
 
-  const members = await projectMemberRepository.getProjectMembers(
+  // Offset calculation
+  const offset = (page - 1) * limit;
+
+  const result = await projectMemberRepository.getProjectMembers({
     organizationId,
     projectId,
-  );
+    search,
+    limit,
+    offset,
+  });
 
-  return members;
+  return {
+    members: result.members,
+    pagination: {
+      page,
+      limit,
+      total: result.total,
+      totalPage: Math.ceil(result.total / limit),
+    },
+  };
 };
 
 module.exports = {

@@ -58,25 +58,70 @@ const removeMember = async (projectId, userId) => {
   return result.rows[0];
 };
 
-const getProjectMembers = async (organizationId, projectId) => {
-  const query = `
+const getProjectMembers = async ({
+  organizationId,
+  projectId,
+  search,
+  limit,
+  offset,
+}) => {
+  const conditions = [
+    "p.id = $1",
+    "p.organization_id = $2",
+    "pm.left_at IS NULL",
+  ];
+
+  const values = [projectId, organizationId];
+
+  if (search !== undefined) {
+    conditions.push(`
+      (
+        u.name ILIKE $${values.length + 1}
+        OR u.email ILIKE $${values.length + 1}
+      )
+      `);
+    values.push(`%${search}%`);
+  }
+
+  const whereClause = conditions.join(" AND ");
+
+  const membersQuery = `
     SELECT u.id, u.name, u.email, u.role, pm.joined_at
     FROM project_members pm
     JOIN projects p
       ON p.id = pm.project_id
     JOIN users u
-      ON u.id = pm.user_id 
-      
-    WHERE p.id = $1
-      AND p.organization_id = $2
-      AND pm.left_at IS NULL
-    ORDER BY pm.joined_at ASC  
+      ON u.id = pm.user_id
+
+    WHERE ${whereClause}
+    ORDER BY pm.joined_at ASC
+    LIMIT $${values.length + 1}
+    OFFSET $${values.length + 2}
     `;
 
-  const values = [projectId, organizationId];
-  const result = await pool.query(query, values);
+  values.push(limit, offset);
 
-  return result.rows;
+  const membersResult = await pool.query(membersQuery, values);
+
+  const countQuery = `
+    SELECT COUNT(*) AS total
+    FROM project_members pm
+    JOIN projects p
+      ON p.id = pm.project_id
+    JOIN users u
+      ON u.id = pm.user_id
+    WHERE ${whereClause}    
+  `;
+
+  const countResult = await pool.query(
+    countQuery,
+    values.slice(0, values.length - 2),
+  );
+
+  return {
+    members: membersResult.rows,
+    total: Number(countResult.rows[0].total),
+  };
 };
 
 module.exports = {

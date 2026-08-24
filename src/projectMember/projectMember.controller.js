@@ -46,12 +46,19 @@ const getProjectMembers = async (req, res, next) => {
     const { id: projectId } = req.params;
     const { organizationId } = req.user;
 
-    const members = await projectMemberService.getProjectMembers({
+    const { search } = req.query;
+    const { page, limit } = req.pagination;
+
+    const result = await projectMemberService.getProjectMembers({
       organizationId,
       projectId,
+      search,
+      page,
+      limit,
     });
     res.status(200).json({
-      members,
+      members: result.members,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);

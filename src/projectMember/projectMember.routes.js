@@ -9,6 +9,7 @@ const { validateProjectId } = require("../projects/project.validator");
 const {
   validateAddMemberRequest,
   validateUserId,
+  validateProjectMemberQuery,
 } = require("./projectMember.validator");
 
 // Adding members
@@ -37,6 +38,7 @@ router.get(
   authenticateToken,
   authorizeRoles("MANAGER", "ADMIN"),
   validateProjectId,
+  validateProjectMemberQuery,
   projectMemberController.getProjectMembers,
 );
 
