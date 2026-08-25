@@ -9,6 +9,7 @@ const {
   validateCommentCreationRequest,
   validateCommentUpdateRequest,
   validateCommentId,
+  validateCommentQuery,
 } = require("./comment.validator");
 
 router.post(
@@ -23,6 +24,7 @@ router.get(
   "/tasks/:taskId",
   authenticateToken,
   validateTaskId,
+  validateCommentQuery,
   commentController.getCommentsByTask,
 );
 

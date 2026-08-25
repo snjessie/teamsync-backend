@@ -27,13 +27,20 @@ const getCommentsByTask = async (req, res, next) => {
     const { taskId } = req.params;
     const { organizationId } = req.user;
 
-    const comments = await commentService.getCommentsByTask({
+    const { search } = req.query;
+    const { page, limit } = req.pagination;
+
+    const result = await commentService.getCommentsByTask({
       taskId,
       organizationId,
+      search,
+      page,
+      limit,
     });
 
     res.status(200).json({
-      comments,
+      comments: result.comments,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);

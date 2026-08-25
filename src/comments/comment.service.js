@@ -32,7 +32,13 @@ const createComment = async ({ taskId, userId, organizationId, content }) => {
   return comment;
 };
 
-const getCommentsByTask = async ({ taskId, organizationId }) => {
+const getCommentsByTask = async ({
+  taskId,
+  organizationId,
+  search,
+  page,
+  limit,
+}) => {
   const task = await taskRepository.getTaskById(taskId);
 
   if (!task) {
@@ -48,9 +54,25 @@ const getCommentsByTask = async ({ taskId, organizationId }) => {
     throw new NotFoundError("Task not found!");
   }
 
-  const comments = await commentRepository.getCommentsByTask(taskId);
+  // Offset calculation
+  const offset = (page - 1) * limit;
 
-  return comments;
+  const result = await commentRepository.getCommentsByTask({
+    taskId,
+    search,
+    limit,
+    offset,
+  });
+
+  return {
+    comments: result.comments,
+    pagination: {
+      page,
+      limit,
+      total: result.total,
+      totalPage: Math.ceil(result.total / limit),
+    },
+  };
 };
 
 const updateComment = async ({

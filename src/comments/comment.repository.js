@@ -17,18 +17,45 @@ const createComment = async ({ taskId, userId, content }) => {
   return result.rows[0];
 };
 
-const getCommentsByTask = async (taskId) => {
-  const query = `
+const getCommentsByTask = async ({ taskId, search, limit, offset }) => {
+  const conditions = ["task_id = $1"];
+  const values = [taskId];
+
+  if (search !== undefined) {
+    conditions.push(`content ILIKE $${values.length + 1}`);
+    values.push(`%${search}%`);
+  }
+
+  const whereClause = conditions.join(" AND ");
+
+  const commentsQuery = `
         SELECT *
         FROM comments
-        WHERE task_id = $1
+        WHERE ${whereClause}
         ORDER BY created_at ASC
+        LIMIT $${values.length + 1}
+        OFFSET $${values.length + 2}
      `;
 
-  const values = [taskId];
-  const result = await pool.query(query, values);
+  values.push(limit, offset);
 
-  return result.rows;
+  const commentsResult = await pool.query(commentsQuery, values);
+
+  const countQuery = `
+    SELECT COUNT(*) AS total
+    FROM comments
+    WHERE ${whereClause}
+    `;
+
+  const countResult = await pool.query(
+    countQuery,
+    values.slice(0, values.length - 2),
+  );
+
+  return {
+    comments: commentsResult.rows,
+    total: countResult.rows[0].total,
+  };
 };
 
 const getCommentById = async (commentId) => {

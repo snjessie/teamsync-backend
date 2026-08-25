@@ -48,8 +48,44 @@ const validateCommentUpdateRequest = (req, res, next) => {
   next();
 };
 
+const validateCommentQuery = (req, res, next) => {
+  const { search, page, limit } = req.query;
+
+  if (search !== undefined) {
+    const trimmedSearch = search.trim();
+
+    if (!trimmedSearch) {
+      throw new BadRequestError("Search cannot be empty");
+    }
+    req.query.search = trimmedSearch;
+  }
+
+  // Page
+  const parsedPage = page !== undefined ? Number(page) : 1;
+
+  if (!Number.isInteger(parsedPage) || parsedPage < 1) {
+    throw new BadRequestError("Page must be a positive integer");
+  }
+
+  // Limit
+  const parsedLimit = limit !== undefined ? Number(limit) : 10;
+
+  if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
+    throw new BadRequestError("Limit must be between 1 and 100");
+  }
+
+  // Normalize query
+  req.pagination = {
+    page: parsedPage,
+    limit: parsedLimit,
+  };
+
+  next();
+};
+
 module.exports = {
   validateCommentCreationRequest,
   validateCommentId,
   validateCommentUpdateRequest,
+  validateCommentQuery,
 };
