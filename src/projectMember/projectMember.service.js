@@ -1,5 +1,8 @@
 const projectMemberRepository = require("./projectMember.repository");
 const projectRepository = require("../projects/project.repository");
+const taskRepository = require("../tasks/task.repository");
+
+const pool = require("../config/database");
 
 const NotFoundError = require("../errors/NotFoundError");
 const ForbiddenError = require("../errors/ForbiddenError");
@@ -47,6 +50,9 @@ const removeMember = async ({ organizationId, projectId, userId }) => {
   }
 
   const user = await projectMemberRepository.getUserById(userId);
+
+  console.log("USER ID:", userId);
+  console.log("USER FROM DB:", user);
   if (!user) {
     throw new NotFoundError("User not found!");
   }
@@ -55,17 +61,55 @@ const removeMember = async ({ organizationId, projectId, userId }) => {
     throw new ForbiddenError("User does not belong to this organization");
   }
 
-  const active = await projectMemberRepository.activeMember(projectId, userId);
+  // Start transaction
+  const client = await pool.connect();
 
-  if (!active) {
-    throw new ConflictError("User is not an active member of this project");
+  try {
+    await client.query("BEGIN");
+
+    // Lock the membership row
+    const active = await projectMemberRepository.activeMember(
+      projectId,
+      userId,
+      client,
+      true,
+    );
+
+    console.log("LOCK ACQUIRED:", userId);
+
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+
+    if (!active) {
+      throw new ConflictError("User is not an active member of this project");
+    }
+
+    // Remove member from project
+    const userRemoved = await projectMemberRepository.removeMember({
+      projectId,
+      userId,
+      db: client,
+    });
+
+    // Unassign their tasks
+    await taskRepository.unassignTasksFromMember({
+      projectId,
+      userId,
+      db: client,
+    });
+
+    // Everything succeeded
+    await client.query("COMMIT");
+
+    return userRemoved;
+  } catch (error) {
+    // Something failed -> undo everything
+    await client.query("ROLLBACK");
+
+    throw error;
+  } finally {
+    // Give connection back to pool
+    client.release();
   }
-
-  const userRemoved = await projectMemberRepository.removeMember(
-    projectId,
-    userId,
-  );
-  return userRemoved;
 };
 
 const getProjectMembers = async ({
@@ -101,7 +145,7 @@ const getProjectMembers = async ({
       page,
       limit,
       total: result.total,
-      totalPage: Math.ceil(result.total / limit),
+      totalPages: Math.ceil(result.total / limit),
     },
   };
 };

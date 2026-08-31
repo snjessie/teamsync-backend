@@ -14,17 +14,18 @@ const getUserById = async (userId) => {
   return result.rows[0] || null;
 };
 
-const activeMember = async (projectId, userId) => {
+const activeMember = async (projectId, userId, db = pool, lock = false) => {
   const query = `
         SELECT  id
         FROM project_members
         WHERE project_id = $1 
             AND user_id = $2
             AND left_at is NULL
+        ${lock ? "FOR UPDATE" : ""}    
         `;
 
   const values = [projectId, userId];
-  const result = await pool.query(query, values);
+  const result = await db.query(query, values);
 
   return result.rows[0] || null;
 };
@@ -42,7 +43,7 @@ const addMember = async (projectId, userId) => {
   return result.rows[0];
 };
 
-const removeMember = async (projectId, userId) => {
+const removeMember = async ({ projectId, userId, db = pool }) => {
   const query = `
     UPDATE project_members
     SET left_at = CURRENT_DATE
@@ -53,7 +54,7 @@ const removeMember = async (projectId, userId) => {
     `;
 
   const values = [projectId, userId];
-  const result = await pool.query(query, values);
+  const result = await db.query(query, values);
 
   return result.rows[0];
 };

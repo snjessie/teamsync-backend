@@ -53,8 +53,14 @@ const createTask = async ({
 
     const active = await projectMemberRepository.activeMember(
       projectId,
-      assigneeId,
+      userId,
     );
+
+    console.log({
+      projectId,
+      assigneeId,
+      active,
+    });
 
     if (!active) {
       throw new ForbiddenError(
@@ -198,8 +204,14 @@ const updateTask = async ({
 
     const active = await projectMemberRepository.activeMember(
       projectId,
-      assigneeId,
+      userId,
     );
+
+    console.log({
+      projectId,
+      assigneeId,
+      active,
+    });
 
     if (!active) {
       throw new ForbiddenError(

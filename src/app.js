@@ -5,10 +5,13 @@ const projectRoutes = require("./projects/project.routes");
 const projectMemberRoutes = require("./projectMember/projectMember.routes");
 const taskRoutes = require("./tasks/task.routes");
 const commentRoutes = require("./comments/comment.routes");
+const requestLogger = require("./middleware/requestLogger.middleware");
 
 const app = express();
 
 app.use(express.json());
+
+app.use(requestLogger);
 
 app.use("/auth", authRoutes);
 app.use("/projects", projectRoutes);

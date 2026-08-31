@@ -202,10 +202,29 @@ const deleteTask = async (taskId) => {
   return result.rows[0] || null;
 };
 
+const unassignTasksFromMember = async ({ projectId, userId, db = pool }) => {
+  const query = `
+    UPDATE tasks
+    SET
+      assignee_id = NULL,
+      updated_at = NOW()
+    WHERE project_id = $1
+     AND assignee_id = $2
+    RETURNING *   
+  `;
+
+  const values = [projectId, userId];
+
+  const result = await db.query(query, values);
+
+  return result.rows;
+};
+
 module.exports = {
   createTask,
   getAllTasks,
   getTaskById,
   updateTask,
   deleteTask,
+  unassignTasksFromMember,
 };
